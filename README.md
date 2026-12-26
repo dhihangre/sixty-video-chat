@@ -23,6 +23,7 @@ Open http://localhost:3000 in two windows. There is nothing to install.
 | `LOCK_SECONDS` | 60 | Minimum chat length. The page's wording says 60; edit `index.html` if you change this. |
 | `ICE_SERVERS` | Google STUN | JSON list of STUN/TURN servers |
 | `FORCE_RELAY` | off | `1` sends all video through TURN, hiding users' IP addresses from each other |
+| `SECRET` | random | Signs friendships and feedback. `render.yaml` creates one for you. If it changes, everyone's friends and feedback stop working. |
 | `BAN_REPORTS` | 3 | Different reporters within 24 hours that trigger a 24-hour ban |
 | `TRUST_PROXY` | 0 | Number of proxies in front of the app. When set correctly, bans also cover IP addresses. A wrong value could ban the wrong people. |
 
@@ -43,6 +44,10 @@ These credentials are sent to every visitor's browser, so set a usage limit with
 
 - `filters.js` draws the filters on each person's own device. `face.json` is the LBP frontal-face model from the OpenCV project (https://opencv.org/license), converted to JSON. It keeps its own open-source license.
 - `games.js` holds the rules for the five games. Add new "This or that" pairs to the `THIS` list.
+
+## Friends and feedback
+
+There are no accounts. Friends and feedback are saved in each person's own browser and signed by the server so they can't be faked. Clearing browser data, or switching device, loses them. A call needs both people to still have each other as friends and to have the site open. Feedback uses fixed, friendly tags only, so it can't be used to insult anyone; bad behaviour goes through Report.
 
 ## Copyright
 

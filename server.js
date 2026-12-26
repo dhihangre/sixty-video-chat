@@ -22,6 +22,16 @@ const ICE = process.env.ICE_SERVERS
 const FORCE_RELAY = process.env.FORCE_RELAY === '1'; // needs a TURN server
 
 const ASSETS = { '/filters.js': 'text/javascript; charset=utf-8', '/face.json': 'application/json' };
+// Signs friendships and feedback, which are stored in each person's browser.
+// Keep SECRET the same forever, or everyone's friends and feedback stop working.
+const SECRET = process.env.SECRET || crypto.randomBytes(32).toString('hex');
+const sign = (...parts) => crypto.createHmac('sha256', SECRET).update(JSON.stringify(parts)).digest('base64url').slice(0, 27);
+const signed = (sig, ...parts) => typeof sig === 'string' && sig === sign(...parts);
+const pubOf = cid => sign('pub', cid).slice(0, 16); // safe to show; the cookie itself is private
+const TAGS = 8;              // feedback choices, named in index.html
+const recent = new Map();    // finished chat id -> { a, b, want, rated, dead, exp }
+const reps = new Map();      // browser id -> { c: counts, exp }
+const pending = new Map();   // browser id -> friends to hand over at next visit
 const users = new Map();     // session id -> user
 const cooldown = new Map();  // browser id -> time they may match again
 const blocked = new Map();   // "browserA|browserB" -> expiry
@@ -43,15 +53,88 @@ function send(u, type, data = {}) {
   else if (u.buffer.length < 200) u.buffer.push(msg);
 }
 
+const sessions = cid => [...users.values()].filter(u => u.cid === cid);
+const mutual = (a, b) => a !== b && a.friends.has(b.pub) && b.friends.has(a.pub);
+
+function presence(u) {
+  const online = [...new Set([...users.values()].filter(v => v.res && mutual(u, v)).map(v => v.pub))];
+  if (u.friends.size) send(u, 'presence', { online });
+}
+function announce(u) {
+  if (!u.friends.size) return;
+  presence(u);
+  for (const v of users.values()) if (v !== u && u.friends.has(v.pub)) presence(v);
+}
+
+const repToken = cid => {
+  const r = reps.get(cid);
+  return r ? { c: r.c, s: sign('rep', pubOf(cid), r.c) } : null;
+};
+const topTags = cid => {
+  const r = reps.get(cid);
+  return r ? r.c.map((n, i) => [i, n]).filter(x => x[1]).sort((x, y) => y[1] - x[1]).slice(0, 3) : [];
+};
+
+function review(u, m) {
+  const r = recent.get(m.pair);
+  if (!r || r.dead || r.a === r.b || (u.cid !== r.a && u.cid !== r.b)) return;
+  const other = u.cid === r.a ? r.b : r.a;
+  if (m.type === 'rate') {
+    if (r.rated.has(u.cid) || !Array.isArray(m.data)) return;
+    const tags = [...new Set(m.data)].filter(t => Number.isInteger(t) && t >= 0 && t < TAGS).slice(0, 3);
+    if (!tags.length) return;
+    r.rated.add(u.cid);
+    const rep = reps.get(other) || { c: Array(TAGS).fill(0) };
+    tags.forEach(t => rep.c[t]++);
+    rep.exp = Date.now() + 7 * DAY;
+    reps.set(other, rep);
+    sessions(other).forEach(v => send(v, 'rep', { rep: repToken(other) }));
+    return;
+  }
+  // Friend request: nobody is told anything until both have asked.
+  if (r.want.has(u.cid)) return;
+  r.want.add(u.cid);
+  if (r.want.size < 2) return;
+  for (const [cid, pal] of [[r.a, r.b], [r.b, r.a]]) {
+    const f = [pubOf(pal), sign('friend', pubOf(cid), pubOf(pal))];
+    const on = sessions(cid);
+    if (!on.length) pending.set(cid, [...(pending.get(cid) || []), f].slice(-50));
+    on.forEach(v => { v.friends.add(f[0]); send(v, 'friend', { friend: f }); });
+  }
+  sessions(r.a).concat(sessions(r.b)).forEach(presence);
+}
+
+function endCall(c, by, reason) {
+  if (!c) return;
+  clearTimeout(c.timer);
+  for (const u of [c.from, c.to]) {
+    u.call = null;
+    if (u.state === 'calling') u.state = 'idle';
+    if (u !== by) send(u, 'callend', { reason });
+  }
+}
+function callFriend(u, pub) {
+  if (u.pair || u.call) return;
+  const there = [...users.values()].filter(v => v.pub === pub && v.res && mutual(u, v) && !blocked.has(pairKey(u, v)));
+  const to = there.find(v => !v.pair && !v.call);
+  if (!to) return send(u, 'callend', { reason: there.length ? 'busy' : 'offline' });
+  const c = { from: u, to };
+  u.state = 'calling';
+  u.call = to.call = c;
+  c.timer = setTimeout(() => endCall(c, null, 'noanswer'), 40000);
+  send(to, 'ring', { from: u.pub });
+}
+
 function endPair(pair, leaver, reason) {
   if (pair.over) return;
   pair.over = true;
+  if (!pair.friend && !isLocked(pair)) recent.set(pair.id, { a: pair.a.cid, b: pair.b.cid, want: new Set(), rated: new Set(), dead: reason === 'report', exp: Date.now() + 10 * 60000 });
   clearTimeout(pair.timer);
   if (pair.game) clearTimeout(pair.game.timer);
   for (const u of [pair.a, pair.b]) {
     u.pair = null;
     u.state = 'idle';
-    if (u !== leaver) send(u, 'ended', { reason });
+    if (u !== leaver) send(u, 'ended', { reason: reason === 'report' ? 'left' : reason });
   }
 }
 
@@ -80,10 +163,11 @@ function play(p, i, m) {
   showGame(p);
 }
 
-const isLocked = p => !p.unlockAt || Date.now() < p.unlockAt;
+const isLocked = p => !p.friend && (!p.unlockAt || Date.now() < p.unlockAt);
 
 function find(u) {
   if (u.pair) return;
+  endCall(u.call, u, 'declined');
   u.state = 'waiting';
   u.since = Date.now();
   const until = cooldown.get(u.cid) || 0;
@@ -105,19 +189,25 @@ function match() {
     });
     if (i < 0) continue;
     const b = q.splice(i, 1)[0];
-    const pair = { id: rid(), a, b, unlockAt: 0, over: false };
-    a.pair = b.pair = pair;
-    a.state = b.state = 'chatting';
-    a.last = b.id; b.last = a.id;
-    pair.timer = setTimeout(() => endPair(pair, null, 'noconnect'), CONNECT_MS);
-    send(a, 'matched', { pair: pair.id, caller: true });
-    send(b, 'matched', { pair: pair.id, caller: false });
+    makePair(a, b, false);
   }
+}
+
+function makePair(a, b, friend) {
+  const pair = { id: rid(), a, b, friend, unlockAt: 0, over: false };
+  a.pair = b.pair = pair;
+  a.state = b.state = 'chatting';
+  a.last = b.id; b.last = a.id;
+  pair.timer = setTimeout(() => endPair(pair, null, 'noconnect'), CONNECT_MS);
+  const extra = (me, them) => friend ? { friend: them.pub } : { rep: topTags(them.cid) };
+  send(a, 'matched', { pair: pair.id, caller: true, ...extra(a, b) });
+  send(b, 'matched', { pair: pair.id, caller: false, ...extra(b, a) });
 }
 
 function drop(u) {
   if (!users.delete(u.id)) return;
   clearTimeout(u.dropTimer);
+  endCall(u.call, u, 'offline');
   const p = u.pair;
   if (p) {
     // Closing the tab early doesn't beat the timer: they wait out the rest.
@@ -125,6 +215,7 @@ function drop(u) {
     endPair(p, u, 'left');
   }
   if (u.res) u.res.end();
+  for (const v of users.values()) if (mutual(u, v)) presence(v);
 }
 
 function report(u) {
@@ -140,7 +231,8 @@ function report(u) {
   }
   u.reported = bad.cid.slice(0, 8);
   console.log(JSON.stringify({ event: 'report', at: new Date(now), against: u.reported, banned }));
-  endPair(u.pair, u, 'left');
+  u.friends.delete(bad.pub);
+  endPair(u.pair, u, 'report');
   if (banned) { send(bad, 'banned'); drop(bad); }
 }
 
@@ -168,8 +260,8 @@ function act(u, m) {
     case 'up':
       if (live && !p.unlockAt) {
         clearTimeout(p.timer);
-        p.unlockAt = Date.now() + LOCK_MS;
-        for (const x of [p.a, p.b]) send(x, 'started', { ms: LOCK_MS });
+        p.unlockAt = Date.now() + (p.friend ? 0 : LOCK_MS); // friends can hang up any time
+        for (const x of [p.a, p.b]) send(x, 'started', { ms: p.friend ? 0 : LOCK_MS });
       }
       return;
     case 'lost': if (live) endPair(p, null, 'lost'); return;
@@ -183,6 +275,21 @@ function act(u, m) {
       if (live && text) send(other, 'text', { text });
       return;
     }
+    case 'rate':
+    case 'befriend': return review(u, m);
+    case 'unfriend':
+      u.friends.delete(m.data);
+      for (const v of users.values()) if (v === u || v.pub === m.data) presence(v);
+      return;
+    case 'call': return callFriend(u, m.data);
+    case 'answer': {
+      const c = u.call;
+      if (!c || c.to !== u || u.pair || c.from.pair) return;
+      clearTimeout(c.timer);
+      c.from.call = u.call = null;
+      return makePair(c.from, u, true);
+    }
+    case 'decline': return endCall(u.call, u, 'declined');
     case 'bye': return drop(u);
   }
 }
@@ -225,21 +332,28 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': ASSETS[url.pathname], 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
       return fs.createReadStream(path.join(__dirname, url.pathname.slice(1))).pipe(res);
     }
-    if (req.method === 'GET' && url.pathname === '/api/stats') return json(res, 200, { online: users.size });
+    if (req.method === 'GET' && url.pathname === '/api/stats') return json(res, 200, { online: users.size, saved: !!process.env.SECRET });
 
     if (req.method === 'POST' && url.pathname === '/api/join') {
-      await readJson(req);
+      const body = await readJson(req);
       const old = /(?:^|;\s*)sixty=([\w-]{24})/.exec(req.headers.cookie || '');
       const cid = old ? old[1] : rid();
       const ip = clientIp(req);
       const now = Date.now();
       if ([cid, ip].some(k => (bans.get(k) || 0) > now)) return json(res, 403, { error: 'banned' });
       if (users.size >= 5000) return json(res, 503, { error: 'full' });
-      const u = { id: rid(), cid, ip, res: null, buffer: [], state: 'idle', pair: null, since: 0, last: null, hits: 0 };
+      const u = { id: rid(), cid, ip, res: null, buffer: [], state: 'idle', pair: null, since: 0, last: null, hits: 0, pub: pubOf(cid), call: null };
+      const list = Array.isArray(body.friends) ? body.friends.slice(0, 200) : [];
+      u.friends = new Set(list.filter(f => Array.isArray(f) && signed(f[1], 'friend', u.pub, f[0])).map(f => f[0]));
+      const fresh = pending.get(cid) || [];
+      pending.delete(cid);
+      fresh.forEach(f => u.friends.add(f[0]));
+      const rep = body.rep;
+      if (!reps.has(cid) && rep && Array.isArray(rep.c) && rep.c.length === TAGS && signed(rep.s, 'rep', u.pub, rep.c)) reps.set(cid, { c: rep.c, exp: now + 7 * DAY });
       users.set(u.id, u);
       u.dropTimer = setTimeout(() => drop(u), GRACE_MS);
       const secure = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
-      return json(res, 200, { id: u.id, ice: ICE, relay: FORCE_RELAY }, {
+      return json(res, 200, { id: u.id, ice: ICE, relay: FORCE_RELAY, friends: fresh, rep: repToken(cid) }, {
         'Set-Cookie': `sixty=${cid}; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000${secure}`,
       });
     }
@@ -258,6 +372,7 @@ const server = http.createServer(async (req, res) => {
         u.res = null;
         u.dropTimer = setTimeout(() => drop(u), GRACE_MS);
       });
+      announce(u);
       return match();
     }
 
@@ -281,6 +396,7 @@ setInterval(() => { for (const u of users.values()) if (u.res) u.res.write(': hi
 setInterval(() => {
   const now = Date.now();
   for (const m of [cooldown, blocked, bans]) for (const [k, t] of m) if (t <= now) m.delete(k);
+  for (const m of [recent, reps]) for (const [k, r] of m) if (r.exp <= now) m.delete(k);
   for (const [k, by] of reports) {
     for (const [r, t] of by) if (now - t > DAY) by.delete(r);
     if (!by.size) reports.delete(k);

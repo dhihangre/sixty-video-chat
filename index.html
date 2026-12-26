@@ -48,6 +48,17 @@ h2{font-size:22px;margin:38px 0 8px}
 .team b{display:block;color:var(--ink);font-size:17px}
 .team a{display:inline-block;padding:9px 18px 9px 0;color:var(--blue);font-weight:700}
 
+#pals{margin-top:26px}
+#pals h2{margin-top:0}
+.pal{display:flex;align-items:center;gap:8px;margin:8px 0}
+.pal i{width:12px;height:12px;border-radius:50%;background:#cfc4a6;flex:none}
+.pal.on i{background:#1f9d57}
+.pal input{flex:1;min-width:0;border:0;border-radius:10px;background:none;padding:10px 8px;font-weight:700;min-height:44px}
+.pal input:focus{background:var(--card)}
+.pal button{padding:0 13px;min-height:44px;font-size:15px}
+.pal button:disabled{opacity:.5}
+.small{font-size:15px;color:var(--soft);margin:0}
+
 /* Chat */
 #chat{height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1.35fr) auto minmax(90px,1fr) auto;max-width:1300px;margin:0 auto;padding:0 10px calc(10px + env(safe-area-inset-bottom));gap:8px}
 #chat header{display:flex;align-items:center;justify-content:space-between;padding:8px 4px 0}
@@ -63,6 +74,7 @@ h2{font-size:22px;margin:38px 0 8px}
 .me .tag{z-index:1}
 .tag{position:absolute;left:12px;top:10px;color:#fff;font-size:14px;font-weight:700;text-shadow:0 1px 4px #000c}
 .me .tag{left:8px;top:5px;font-size:12px}
+.tag small{display:block;font-size:13px;font-weight:600}
 .msg{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;color:#fff;padding:20px 24px;gap:14px;background:var(--night)}
 .msg p{margin:0;font-size:19px;font-weight:700;max-width:18em;text-wrap:balance}
 .dots{display:flex}
@@ -113,6 +125,10 @@ h2{font-size:22px;margin:38px 0 8px}
 .picks .y{box-shadow:inset 0 0 0 4px var(--blue)}.picks .t{box-shadow:inset 0 0 0 4px var(--pink)}
 .picks .y.t{box-shadow:inset 0 0 0 4px var(--blue),inset 0 0 0 8px var(--pink)}
 .picks .big{font-size:22px;color:#fff;background:var(--blue);box-shadow:none}
+.quad{grid-auto-flow:row;grid-template-columns:1fr 1fr;max-height:210px;font-size:15px}
+.result{text-align:center;margin:auto 0;line-height:1.35}
+.result b{display:block;font-size:clamp(40px,13vw,68px);line-height:1;letter-spacing:-.03em;color:var(--blue)}
+.result span{display:block;font-weight:700}
 .playing #log{flex:0 0 54px}.playing #track{display:none}
 #typing{height:22px;font-size:14px;color:var(--soft);padding:0 6px;flex:none}
 .bar{display:flex;gap:8px}
@@ -127,6 +143,10 @@ dialog::backdrop{background:#171b33b8}
 dialog h2{margin:0 0 4px}
 dialog p{margin:0 0 14px;color:var(--soft)}
 dialog button{display:block;width:100%;margin-top:8px}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+dialog .tags button{width:auto;margin:0;min-height:44px;padding:0 14px;font-size:15px}
+dialog [aria-pressed=true]{background:var(--ink);color:#fff;box-shadow:none}
+#toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:14px;padding:12px 18px;font-weight:700;z-index:9;width:max-content;max-width:calc(100vw - 32px)}
 @media (max-width:819px){#chat.playing{grid-template-rows:auto minmax(0,1fr) auto minmax(0,1.5fr) auto}}
 @media (min-width:820px){
   .playing #log{flex:0 0 130px}
@@ -158,6 +178,12 @@ dialog button{display:block;width:100%;margin-top:8px}
   <label class="age"><input type="checkbox" id="age"><span>I am 18 or older and I will follow the rules below.</span></label>
   <button id="start" class="primary" disabled>Start chatting</button>
   <p class="note" id="note" role="status">Your browser will ask for your camera and microphone.</p>
+  <p class="small" id="mine" hidden></p>
+  <section id="pals" hidden>
+    <h2>Your friends</h2>
+    <p class="small">Tap a name to change it. Friends can see when you have this page open.</p>
+    <div id="palList"></div>
+  </section>
   <h2>The rules</h2>
   <ul>
     <li>Adults only. Report anyone who looks under 18.</li>
@@ -166,7 +192,7 @@ dialog button{display:block;width:100%;margin-top:8px}
     <li>Skip unlocks after 60 seconds. <b>Report and leave</b> works at any moment.</li>
   </ul>
   <h2>Your privacy</h2>
-  <p style="margin:0">Video goes directly between the two browsers, so the other person's device can see your IP address. Filters run on your own device. Typed messages pass through our server and are not saved. We keep a random ID in your browser to apply the one-minute rule and reports.</p>
+  <p style="margin:0">Video goes directly between the two browsers, so the other person's device can see your IP address. Filters run on your own device. Typed messages pass through our server and are not saved. We keep a random ID in your browser to apply the one-minute rule and reports. Your friends list and the feedback you get are saved in your browser too, and your top feedback is shown to people you match with.</p>
   <footer>© 2026 <a href="https://x.com/CryptoZeinab" target="_blank" rel="noopener noreferrer">CryptoZeinab</a>. All rights reserved.</footer>
 </main>
 
@@ -176,7 +202,7 @@ dialog button{display:block;width:100%;margin-top:8px}
     <button id="stop">Stop</button>
   </header>
   <section class="stage" aria-label="Video">
-    <div class="view them" id="them"><video id="remote" autoplay playsinline></video><span class="tag">Stranger</span>
+    <div class="view them" id="them"><video id="remote" autoplay playsinline></video><span class="tag"><span id="who">Stranger</span><small id="rep"></small></span>
       <div class="msg" id="msg"><div class="dots" id="dots" aria-hidden="true"><i></i><i></i></div><p id="msgText" role="status"></p><button id="tap" hidden>Tap to play video</button></div>
     </div>
     <div class="view me"><video id="local" autoplay playsinline muted></video><canvas id="fx" hidden></canvas><span class="tag">You</span></div>
@@ -216,24 +242,44 @@ dialog button{display:block;width:100%;margin-top:8px}
   <button data-go="0">Stop chatting</button>
 </dialog>
 
+<dialog id="after" aria-labelledby="afterT">
+  <h2 id="afterT">How were they?</h2>
+  <p>Pick up to 3. The next people they meet will see it.</p>
+  <div class="tags" id="tags"></div>
+  <button id="befriend">Add as friend</button>
+  <p id="palNote" class="small" role="status" style="margin:8px 0 14px"></p>
+  <button class="primary" id="next">Next stranger</button>
+  <button id="quit">Stop chatting</button>
+</dialog>
+
+<dialog id="ring" aria-labelledby="ringT">
+  <h2 id="ringT"></h2>
+  <p>You can hang up whenever you like.</p>
+  <button class="primary" id="answer">Answer</button>
+  <button id="decline">Decline</button>
+</dialog>
+<div id="toast" role="status" hidden></div>
+
 <script src="/filters.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 let me, es, stream, pc, pair, jobs = Promise.resolve(), early = [];
 let state = 'home', unlockAt = 0, coolUntil = 0, lockMs = 60000, typingOn = false, typingTimer;
 
-const post = (type, data) => me && fetch('/api/act', {
+const post = (type, data, chat = pair) => me && fetch('/api/act', {
   method: 'POST', headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ id: me.id, type, pair, data }),
+  body: JSON.stringify({ id: me.id, type, pair: chat, data }),
 }).then(r => { if (r.status === 404 && state !== 'home') goHome('The connection was lost. Start again.', true); }).catch(() => {});
 
 const clock = ms => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
 function line(who, text) {
   const p = document.createElement('p');
+  const peerLine = who === 'Stranger';
+  if (peerLine && pal) who = palName(pal);
   if (who) { const b = document.createElement('b'); b.textContent = who + ': '; p.append(b); }
-  p.className = who === 'Stranger' ? 's' : who ? '' : 'sys';
-  p.append(text);
+  p.className = peerLine ? 's' : who ? '' : 'sys';
+  p.append(say(text));
   $('log').append(p);
   $('log').scrollTop = 1e9;
 }
@@ -244,19 +290,19 @@ function cover(text, busy) {
 function render() {
   const now = Date.now(), chatting = state === 'chatting';
   const left = Math.max(0, unlockAt - now);
-  const locked = state === 'connecting' || (chatting && left > 0);
-  $('skip').disabled = locked || state === 'waiting' || state === 'reported';
-  const label = state === 'ended' ? 'New chat' : chatting && left > 0 ? 'Skip in ' + clock(left) : 'Skip';
+  const locked = (state === 'connecting' && !pal) || (chatting && left > 0);
+  $('skip').disabled = locked || ['waiting', 'reported', 'calling', 'review', 'connecting'].includes(state);
+  const label = state === 'ended' ? 'New chat' : chatting && left > 0 ? 'Skip in ' + clock(left) : pal || state === 'calling' ? 'End call' : 'Skip';
   const html = label + ($('skip').disabled ? '' : ' <kbd>(Esc)</kbd>');
   if ($('skip').dataset.h !== html) { $('skip').innerHTML = html; $('skip').dataset.h = html; }
   $('skip').classList.toggle('primary', state === 'ended' || (chatting && !left));
   $('stop').disabled = locked;
-  $('stop').textContent = chatting && left > 0 ? 'Stop in ' + clock(left) : 'Stop';
+  $('stop').textContent = chatting && left > 0 ? 'Stop in ' + clock(left) : state === 'calling' ? 'Cancel' : 'Stop';
   $('report').disabled = !(chatting || state === 'connecting');
   $('games').disabled = !chatting;
   tickGame(now);
   $('text').disabled = $('sendb').disabled = !chatting;
-  $('track').style.setProperty('--p', chatting ? 1 - left / lockMs : 0);
+  $('track').style.setProperty('--p', chatting ? 1 - left / (lockMs || 1) : 0);
   if (state === 'waiting') {
     const wait = coolUntil - now;
     cover(wait > 0 ? 'You left your last chat early. Next match in ' + clock(wait) + '.' : 'Looking for someone…', true);
@@ -267,7 +313,7 @@ setInterval(render, 200);
 function closePeer() {
   if (pc) { pc.onconnectionstatechange = pc.ontrack = pc.onicecandidate = null; pc.close(); pc = null; }
   $('remote').srcObject = null;
-  pair = null; early = []; unlockAt = 0; $('typing').textContent = ''; typingOn = false;
+  pair = null; pal = null; $('who').textContent = 'Stranger'; $('rep').textContent = ''; early = []; unlockAt = 0; $('typing').textContent = ''; typingOn = false;
   showGame(null); openMenu(null);
 }
 function openPeer(caller) {
@@ -303,28 +349,50 @@ const on = {
   waiting(m) { closePeer(); state = 'waiting'; coolUntil = Date.now() + m.cooldown; $('log').textContent = ''; },
   matched(m) {
     closePeer(); state = 'connecting'; pair = m.pair; setBlur(false);
-    cover('Found someone. Connecting…', true); openPeer(m.caller);
+    if ($('ring').open) $('ring').close();
+    if (m.friend) { pal = m.friend; $('who').textContent = palName(pal); $('log').textContent = ''; }
+    else $('rep').textContent = tagText(m.rep || []);
+    cover(pal ? 'Connecting\u2026' : 'Found someone. Connecting\u2026', true); openPeer(m.caller);
   },
   started(m) {
     state = 'chatting'; lockMs = m.ms; unlockAt = Date.now() + m.ms;
     if ($('tap').hidden) cover('');
-    line('', "You're chatting with a stranger. Say hi!");
+    line('', pal ? 'You\u2019re talking to ' + palName(pal) + '.' : 'You\u2019re chatting with a stranger. Say hi!');
+    if ($('rep').textContent) line('', 'People say they are: ' + $('rep').textContent);
   },
   locked(m) { if (state === 'chatting') unlockAt = Date.now() + m.left; },
   signal(m) { if (m.pair === pair) onSignal(m.data); },
   text(m) { $('typing').textContent = ''; line('Stranger', m.text); },
   game(m) { if (state === 'chatting') showGame(m.game); },
   gameclosed(m) { line('', m.declined ? 'The stranger said no to the game.' : 'The stranger closed the game.'); },
-  typing(m) { $('typing').textContent = m.on ? 'Stranger is typing…' : ''; },
+  typing(m) { $('typing').textContent = m.on ? say('Stranger is typing\u2026') : ''; },
   ended(m) {
     if (state === 'reported') return;
+    const was = pal, rate = canRate(), old = pair;
+    const t = m.reason === 'noconnect' ? 'The video could not connect.' : m.reason === 'lost' ? 'The video connection dropped.' : say('The stranger left.');
+    line('', t);
     closePeer();
-    if (m.reason === 'noconnect') { post('find'); return; }
-    state = 'ended';
-    const t = m.reason === 'lost' ? 'The video connection dropped.' : 'The stranger left.';
-    cover(t); line('', t);
+    if (m.reason === 'noconnect' && !was) { post('find'); return; }
+    state = 'ended'; cover(t);
+    if (rate) askAfter(old);
   },
-  banned() { goHome('You were reported by several people, so you can\u2019t chat for 24 hours.', true); },
+  rep(m) { if (m.rep) { save('rep', m.rep); showMine(); if (state === 'home') toast('Someone left you feedback.'); } },
+  friend(m) {
+    addPal(m.friend); toast('It\u2019s mutual! You\u2019re friends now.');
+    if ($('after').open) $('palNote').textContent = 'You\u2019re friends now. Find them on the start page.';
+  },
+  presence(m) { online = new Set(m.online); showPals(); },
+  ring(m) {
+    if (!pals.some(p => p.f[0] === m.from) || $('why').open || $('after').open) return post('decline');
+    $('ringT').textContent = palName(m.from) + ' is calling'; $('ring').showModal();
+  },
+  callend(m) {
+    if ($('ring').open) { $('ring').close(); toast('You missed a call from a friend.'); return; }
+    if (state !== 'calling') return;
+    state = 'ended';
+    cover({ busy: 'They\u2019re in another chat.', offline: 'They\u2019re not online right now.', declined: 'They can\u2019t talk right now.' }[m.reason] || 'No answer.');
+  },
+  banned() { goHome('You were reported by several people, so you can\u2019t chat for 24 hours.', true, true); },
 };
 
 // Filters
@@ -356,7 +424,7 @@ for (const [id, name] of Fx.LIST) {
 }
 
 // Games
-const GAMES = { tictactoe: 'Tic-tac-toe', four: 'Four in a row', rps: 'Rock paper scissors', this: 'This or that', laugh: 'Don\u2019t laugh' };
+const GAMES = { compat: 'Compatibility test', tictactoe: 'Tic-tac-toe', four: 'Four in a row', rps: 'Rock paper scissors', this: 'This or that', laugh: 'Don\u2019t laugh' };
 const RPS = [['\u270A', 'Rock'], ['\u270B', 'Paper'], ['\u270C\uFE0F', 'Scissors']];
 let game = null, laughEnd = 0;
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -376,6 +444,7 @@ $('games').onclick = () => { if (!game) openMenu($('list').hidden ? 'games' : nu
 function status(g) {
   const over = g.phase === 'over', score = 'You ' + g.score[0] + ', stranger ' + g.score[1];
   if (g.phase === 'invited') return g.mine ? ['Waiting for the stranger to accept\u2026', GAMES[g.kind]] : ['Play ' + GAMES[g.kind] + '?', 'The stranger invited you.'];
+  if (g.kind === 'compat') return over ? ['The results are in', 'Just for fun'] : [g.you === null ? g.question : 'Waiting for the stranger\u2026', 'Question ' + (g.same.length + 1) + ' of 5' + (g.same.length ? g.same[g.same.length - 1] ? '. Last one: same answer!' : '. Last one: different answers.' : '')];
   if (g.kind === 'this') return [over ? (g.you === g.them ? 'You match!' : 'You two disagree.') : g.you === null ? 'Which one are you?' : 'Waiting for the stranger\u2026', g.score[0] + (g.score[0] === 1 ? ' match' : ' matches') + ' in ' + g.round + (g.round === 1 ? ' round' : ' rounds')];
   if (over) return [g.kind === 'laugh' ? { win: 'They laughed. You win!', lose: 'You laughed. They win!', draw: 'Nobody laughed. Impressive!' }[g.result] : { win: 'You win!', lose: 'The stranger wins!', draw: 'It\u2019s a draw.' }[g.result], score];
   if (g.kind === 'rps') return [g.you === null ? 'Pick one' : 'Waiting for the stranger\u2026', score];
@@ -391,7 +460,7 @@ function showGame(g) {
   $('log').scrollTop = 1e9;
   if (!g) { box.textContent = ''; return; }
   if (g.kind === 'laugh') laughEnd = Date.now() + (g.left || 0);
-  const [title, sub] = status(g), acts = el('div');
+  const [title, sub] = status(g).map(say), acts = el('div');
   const btn = (t, fn, cls = '') => acts.append(el('button', { type: 'button', textContent: t, onclick: fn, className: cls }));
   if (g.phase === 'invited') {
     if (g.mine) btn('Cancel', () => gact('close'));
@@ -418,14 +487,16 @@ function showGame(g) {
       b.append(cell);
     });
     kids.push(b);
+  } else if (g.final) {
+    kids.push(el('div', { className: 'result' }, el('b', { textContent: g.final.score + '%' }), el('span', { textContent: 'compatible' }), ...g.final.lines.map(t => el('div', { textContent: t }))));
   } else if (g.phase !== 'invited') {
-    const row = el('div', { className: 'picks' });
+    const row = el('div', { className: 'picks' + (g.kind === 'compat' ? ' quad' : '') });
     if (g.kind === 'laugh') { if (live) row.append(el('button', { type: 'button', className: 'big', textContent: 'I laughed', onclick: () => gact('move', { v: 0 }) })); }
     else (g.kind === 'rps' ? RPS : g.options).forEach((o, i) => {
       const cls = (g.you === i ? 'y ' : '') + (g.them === i ? 't' : '');
       const b = el('button', { type: 'button', className: cls, disabled: !live || g.you !== null, onclick: () => gact('move', { v: i }) });
       if (g.kind === 'rps') b.append(el('big', { textContent: o[0] }), o[1]); else b.append(o);
-      const who = [g.you === i && 'You', g.them === i && 'Stranger'].filter(Boolean).join(' + ');
+      const who = [g.you === i && 'You', g.them === i && say('Stranger')].filter(Boolean).join(' + ');
       if (who) b.append(el('small', { textContent: who, style: 'display:block;font-weight:500' }));
       row.append(b);
     });
@@ -437,15 +508,12 @@ function tickGame(now) {
   if (game && game.kind === 'laugh' && game.phase === 'playing') $('gsub').textContent = clock(Math.max(0, laughEnd - now)) + ' left. Be honest!';
 }
 
-async function start() {
+async function begin(first) {
   $('start').disabled = true; $('note').className = 'note'; $('note').textContent = 'Waiting for camera permission…';
   try {
     if (!navigator.mediaDevices) throw new Error('insecure');
-    stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }, audio: { echoCancellation: true, noiseSuppression: true } });
-    const r = await fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-    const j = await r.json();
-    if (!r.ok) throw new Error(j.error);
-    me = j;
+    if (!stream) stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }, audio: { echoCancellation: true, noiseSuppression: true } });
+    await connect();
   } catch (e) {
     const why = {
       NotAllowedError: 'Camera or microphone is blocked. Allow both in your browser settings, then try again.',
@@ -456,25 +524,119 @@ async function start() {
       banned: 'You were reported by several people, so you can\u2019t chat for 24 hours.',
       full: 'The site is full right now. Try again in a few minutes.',
     }[e.message] || 'Could not reach the server. Check your connection and try again.';
-    return goHome(why, true);
+    goHome(why, true, e.message === 'banned');
+    return false;
   }
   $('local').srcObject = stream;
   outTrack = stream.getVideoTracks()[0];
   $('home').hidden = true; $('chat').hidden = false; window.scrollTo(0, 0);
-  state = 'waiting'; render();
-  es = new EventSource('/api/events?id=' + me.id);
-  es.onmessage = e => { const m = JSON.parse(e.data); if (on[m.type]) { on[m.type](m); render(); } };
-  es.onerror = () => { if (es && es.readyState === 2) goHome('The connection was lost. Start again.', true); };
-  post('find');
+  state = first; $('log').textContent = '';
+  if (first === 'connecting') cover('Connecting\u2026', true);
+  render();
+  return true;
 }
-function goHome(text, bad) {
+const start = async () => { if (await begin('waiting')) post('find'); };
+
+// One session per page. People with friends also stay connected on the start
+// page, so friends can see them and call.
+let joining = null;
+function connect() {
+  if (me) return Promise.resolve();
+  return joining = joining || (async () => {
+    const r = await fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ friends: pals.map(p => p.f), rep: load('rep', null) }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error);
+    me = j;
+    if (j.rep) { save('rep', j.rep); showMine(); }
+    j.friends.forEach(addPal);
+    es = new EventSource('/api/events?id=' + me.id);
+    es.onmessage = e => { const m = JSON.parse(e.data); if (on[m.type]) { on[m.type](m); render(); } };
+    es.onerror = () => {
+      if (!es || es.readyState !== 2) return;
+      if (state !== 'home') return goHome('The connection was lost. Start again.', true);
+      me = es = null; online = new Set(); showPals(); setTimeout(lobby, 5000);
+    };
+  })().finally(() => { joining = null; });
+}
+function lobby() { if (state === 'home' && !me && (pals.length || asked)) connect().catch(() => setTimeout(lobby, 20000)); }
+
+// Friends and feedback
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem('sixty-' + k)) || d; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem('sixty-' + k, JSON.stringify(v)); } catch {} };
+const TAGS = ['Funny', 'Kind', 'Good listener', 'Interesting', 'Great energy', 'Good at games', 'Wonderfully weird', 'Easy to talk to'];
+const tagText = top => top.map(([i, n]) => TAGS[i] + (n > 1 ? ' \u00D7' + n : '')).join(', ');
+let pals = load('friends', []), online = new Set(), pal = null, asked = false, lastChat = null, toastTimer;
+const palName = pub => (pals.find(p => p.f[0] === pub) || {}).name || 'Friend';
+const say = t => pal ? t.replace(/The stranger/g, 'Your friend').replace(/the stranger/g, 'your friend').replace(/Stranger/g, 'Friend').replace(/stranger/g, 'friend') : t;
+function toast(t) {
+  $('toast').textContent = t; $('toast').hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 4500);
+}
+function addPal(f) {
+  const old = pals.find(p => p.f[0] === f[0]);
+  if (old) old.f = f;
+  else pals.push({ f, name: 'Friend from ' + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) });
+  save('friends', pals); showPals();
+}
+function dropPal(pub) { pals = pals.filter(p => p.f[0] !== pub); save('friends', pals); post('unfriend', pub); showPals(); }
+function showPals() {
+  $('pals').hidden = !pals.length;
+  if ($('palList').contains(document.activeElement) && document.activeElement.tagName === 'INPUT') {
+    document.activeElement.addEventListener('blur', () => setTimeout(showPals), { once: true }); // don't interrupt renaming
+    return;
+  }
+  $('palList').replaceChildren(...pals.map(p => {
+    const on = online.has(p.f[0]);
+    const name = el('input', { value: p.name, maxLength: 24, ariaLabel: 'Friend\u2019s name', autocomplete: 'off', onchange: e => { p.name = e.target.value.trim() || 'Friend'; save('friends', pals); } });
+    let sure = false;
+    const rm = el('button', { type: 'button', textContent: 'Remove', onclick: () => { if (sure) dropPal(p.f[0]); else { sure = true; rm.textContent = 'Sure?'; } } });
+    return el('div', { className: 'pal' + (on ? ' on' : '') }, el('i'), name,
+      el('button', { type: 'button', className: on ? 'primary' : '', disabled: !on, textContent: on ? 'Call' : 'Offline', onclick: () => ringPal(p.f[0]) }), rm);
+  }));
+}
+function showMine() {
+  const r = load('rep', null);
+  const top = r ? r.c.map((n, i) => [i, n]).filter(x => x[1]).sort((a, b) => b[1] - a[1]) : [];
+  $('mine').hidden = !top.length;
+  $('mine').textContent = 'People say you are: ' + tagText(top) + '.';
+}
+async function ringPal(pub) {
+  if (!await begin('calling')) return;
+  cover('Calling ' + palName(pub) + '\u2026', true); post('call', pub);
+}
+$('answer').onclick = async () => {
+  $('ring').close();
+  if (stream || await begin('connecting')) post('answer');
+};
+$('decline').onclick = () => { $('ring').close(); post('decline'); };
+$('ring').addEventListener('cancel', () => post('decline'));
+
+// Shown to both people when a full-length chat ends
+const canRate = () => state === 'chatting' && !pal && unlockAt > 0 && Date.now() >= unlockAt;
+function askAfter(chat) {
+  lastChat = chat;
+  $('tags').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', false));
+  $('befriend').disabled = false; $('befriend').textContent = 'Add as friend';
+  $('palNote').textContent = 'They only find out if they add you too.';
+  $('after').showModal();
+}
+async function doneAfter(more) {
+  const tags = [...$('tags').children].flatMap((b, i) => b.getAttribute('aria-pressed') === 'true' ? [i] : []);
+  $('after').close();
+  if (tags.length) await post('rate', tags, lastChat);
+  if (!more) return goHome();
+  state = 'waiting'; coolUntil = 0; post('find'); render();
+}
+function goHome(text, bad, banned) {
   state = 'home'; closePeer();
   if (es) { es.close(); es = null; }
   if (me) { navigator.sendBeacon('/api/act', JSON.stringify({ id: me.id, type: 'bye' })); me = null; }
   if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
   $('local').srcObject = null;
   Fx.stop(); outTrack = null; $('fx').hidden = true; markFilter('none');
-  if ($('why').open) $('why').close();
+  for (const d of ['why', 'after', 'ring']) if ($(d).open) $(d).close();
+  online = new Set(); showPals();
+  if (!banned) setTimeout(lobby, 300);
   press('mic', false); press('cam', false); setBlur(false);
   $('chat').hidden = true; $('home').hidden = false;
   $('start').disabled = !$('age').checked;
@@ -484,24 +646,48 @@ function goHome(text, bad) {
 function press(id, v) { $(id).setAttribute('aria-pressed', v); return v; }
 const pressed = id => $(id).getAttribute('aria-pressed') === 'true';
 function setBlur(v) { press('blur', v); $('them').classList.toggle('blur', v); $('remote').muted = v; }
+function leave(more) { // the server refuses this during the first minute
+  const rate = canRate(), old = pair, wasPal = !!pal;
+  if (!pair) { if (!more) return goHome(); }
+  else {
+    closePeer(); post('stop', null, old);
+    if (rate) { state = 'review'; cover('You left the chat.'); render(); return askAfter(old); }
+    if (!more || wasPal) return goHome();
+  }
+  post('find'); state = 'waiting'; coolUntil = 0; render();
+}
 function skip() {
   if ($('skip').disabled) return;
-  closePeer(); post('skip'); state = 'waiting'; coolUntil = 0; render();
+  leave(true);
 }
 
 $('age').onchange = () => { $('start').disabled = !$('age').checked; };
 $('start').onclick = start;
 $('skip').onclick = skip;
-$('stop').onclick = () => goHome();
+$('stop').onclick = () => { if (!$('stop').disabled) leave(false); };
 $('tap').onclick = () => { $('remote').play().then(() => cover('')).catch(() => {}); };
 $('mic').onclick = () => { const v = press('mic', !pressed('mic')); stream.getAudioTracks().forEach(t => t.enabled = !v); };
 $('cam').onclick = () => { const v = press('cam', !pressed('cam')); stream.getVideoTracks().forEach(t => t.enabled = !v); Fx.hidden = v; };
 $('blur').onclick = () => setBlur(!pressed('blur'));
 $('report').onclick = () => {
-  post('report'); closePeer(); state = 'reported'; cover('You left the chat.'); render();
+  const was = pal;
+  post('report'); if (was) dropPal(was); closePeer(); state = 'reported'; cover('You left the chat.'); render();
   $('why').querySelectorAll('[data-r]').forEach(b => { b.disabled = false; b.classList.remove('primary'); });
   $('why').showModal();
 };
+for (const t of TAGS) {
+  const b = el('button', { type: 'button', textContent: t });
+  b.setAttribute('aria-pressed', false);
+  b.onclick = () => {
+    const v = b.getAttribute('aria-pressed') !== 'true';
+    if (!v || $('tags').querySelectorAll('[aria-pressed=true]').length < 3) b.setAttribute('aria-pressed', v);
+  };
+  $('tags').append(b);
+}
+$('befriend').onclick = () => { asked = true; post('befriend', null, lastChat); $('befriend').disabled = true; $('befriend').textContent = 'Request sent'; };
+$('next').onclick = () => doneAfter(true);
+$('quit').onclick = () => doneAfter(false);
+$('after').addEventListener('cancel', e => { e.preventDefault(); doneAfter(true); });
 $('why').addEventListener('cancel', e => e.preventDefault());
 $('why').onclick = e => {
   const { r, go } = e.target.dataset;
@@ -521,8 +707,9 @@ function setTyping(v) {
   if (v) typingTimer = setTimeout(() => setTyping(false), 2500);
 }
 $('text').oninput = () => setTyping(!!$('text').value);
-addEventListener('keydown', e => { if (e.key === 'Escape' && state !== 'home' && !$('why').open) { e.preventDefault(); skip(); } });
-addEventListener('pagehide', () => { if (state !== 'home') goHome(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && state !== 'home' && !document.querySelector('dialog[open]')) { e.preventDefault(); skip(); } });
+addEventListener('pagehide', () => { if (me) goHome('', false, true); });
+addEventListener('pageshow', () => { showMine(); showPals(); lobby(); });
 </script>
 </body>
 </html>
