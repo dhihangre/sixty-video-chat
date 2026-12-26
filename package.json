@@ -1,0 +1,9 @@
+{
+  "name": "sixty-video-chat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Random one-to-one video chat with a one-minute minimum",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}

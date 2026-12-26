@@ -1,0 +1,8 @@
+services:
+  - type: web
+    name: sixty-video-chat
+    runtime: node
+    plan: free
+    buildCommand: "true"
+    startCommand: node server.js
+    healthCheckPath: /api/stats
