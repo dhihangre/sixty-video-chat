@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="author" content="CryptoZeinab">
 <meta name="theme-color" content="#fdf6e6">
 <meta name="description" content="Free video chat with a random stranger. Give each one a minute.">
 <title>Sixty: video chat with a stranger</title>
@@ -40,6 +41,8 @@ h1{font-size:clamp(36px,10vw,56px);line-height:1.04;letter-spacing:-.025em;margi
 h2{font-size:22px;margin:38px 0 8px}
 #home ul{margin:0;padding-left:1.15em}
 #home li{margin:7px 0}
+
+#home footer{margin-top:38px;padding-top:16px;border-top:1.5px solid var(--line);font-size:15px;color:var(--soft)}
 
 /* Chat */
 #chat{height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1.35fr) auto minmax(90px,1fr) auto;max-width:1300px;margin:0 auto;padding:0 10px calc(10px + env(safe-area-inset-bottom));gap:8px}
@@ -122,6 +125,7 @@ dialog button{display:block;width:100%;margin-top:8px}
   </ul>
   <h2>Your privacy</h2>
   <p style="margin:0">Video goes directly between the two browsers, so the other person's device can see your IP address. Typed messages pass through our server and are not saved. We keep a random ID in your browser to apply the one-minute rule and reports.</p>
+  <footer>© 2026 CryptoZeinab. All rights reserved.</footer>
 </main>
 
 <main id="chat" hidden>

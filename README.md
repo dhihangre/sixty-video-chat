@@ -38,3 +38,7 @@ These credentials are sent to every visitor's browser, so set a usage limit with
 - **Add moderation.** Reports go to the server log and trigger automatic bans, but nobody reviews video. The age check is only a checkbox. Get automatic nudity detection, age checks, a contact address for urgent reports, and legal advice for the countries you serve.
 - **Add terms and a privacy policy.**
 - Bans and reports are held in memory and reset when the server restarts. Clearing cookies avoids a ban unless `TRUST_PROXY` is set.
+
+## Copyright
+
+© 2026 CryptoZeinab. All rights reserved. See `LICENSE`.
