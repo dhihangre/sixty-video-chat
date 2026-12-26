@@ -24,6 +24,7 @@ Open http://localhost:3000 in two windows. There is nothing to install.
 | `ICE_SERVERS` | Google STUN | JSON list of STUN/TURN servers |
 | `FORCE_RELAY` | off | `1` sends all video through TURN, hiding users' IP addresses from each other |
 | `SECRET` | random | Signs friendships and feedback. `render.yaml` creates one for you. If it changes, everyone's friends and feedback stop working. |
+| `TOTAL_START` | 0 | Starting number for "people have used Sixty", if you ever need to restore the real count |
 | `BAN_REPORTS` | 3 | Different reporters within 24 hours that trigger a 24-hour ban |
 | `TRUST_PROXY` | 0 | Number of proxies in front of the app. When set correctly, bans also cover IP addresses. A wrong value could ban the wrong people. |
 

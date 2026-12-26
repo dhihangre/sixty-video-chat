@@ -32,6 +32,32 @@ const TAGS = 8;              // feedback choices, named in index.html
 const recent = new Map();    // finished chat id -> { a, b, want, rated, dead, exp }
 const reps = new Map();      // browser id -> { c: counts, exp }
 const pending = new Map();   // browser id -> friends to hand over at next visit
+const viewers = new Map();   // browser id -> last time the start page checked in
+const counted = new Set();   // browsers already in the total
+// People who have ever started a chat. The free host wipes memory when it
+// sleeps, so each person's browser also keeps a signed copy of the total and
+// the highest one that comes back is used.
+let total = Number(process.env.TOTAL_START) || 0;
+const totalToken = cid => ({ n: total, s: sign('total', pubOf(cid), total) });
+function readTotal(cid, t) {
+  if (!t || !Number.isSafeInteger(t.n) || !signed(t.s, 'total', pubOf(cid), t.n)) return;
+  total = Math.max(total, t.n);
+  counted.add(cid);
+}
+function countPerson(u) {
+  if (counted.has(u.cid)) return;
+  counted.add(u.cid);
+  total++;
+  send(u, 'total', { seen: totalToken(u.cid) });
+}
+function onlineNow() {
+  const fresh = Date.now() - 50000, ids = new Set();
+  for (const [cid, t] of viewers) if (t > fresh) ids.add(cid); else viewers.delete(cid);
+  for (const u of users.values()) ids.add(u.cid);
+  return ids.size;
+}
+const cookieId = req => (/(?:^|;\s*)sixty=([\w-]{24})/.exec(req.headers.cookie || '') || [])[1];
+const setCookie = (req, cid) => ({ 'Set-Cookie': `sixty=${cid}; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000${req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}` });
 const users = new Map();     // session id -> user
 const cooldown = new Map();  // browser id -> time they may match again
 const blocked = new Map();   // "browserA|browserB" -> expiry
@@ -168,6 +194,7 @@ const isLocked = p => !p.friend && (!p.unlockAt || Date.now() < p.unlockAt);
 function find(u) {
   if (u.pair) return;
   endCall(u.call, u, 'declined');
+  countPerson(u);
   u.state = 'waiting';
   u.since = Date.now();
   const until = cooldown.get(u.cid) || 0;
@@ -332,12 +359,20 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': ASSETS[url.pathname], 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
       return fs.createReadStream(path.join(__dirname, url.pathname.slice(1))).pipe(res);
     }
-    if (req.method === 'GET' && url.pathname === '/api/stats') return json(res, 200, { online: users.size, saved: !!process.env.SECRET });
+    if (req.method === 'GET' && url.pathname === '/api/stats') return json(res, 200, { online: onlineNow(), total, saved: !!process.env.SECRET });
+
+    if (req.method === 'POST' && url.pathname === '/api/hello') {
+      const body = await readJson(req);
+      const cid = cookieId(req) || rid();
+      readTotal(cid, body.seen);
+      if (viewers.size < 20000) viewers.set(cid, Date.now());
+      return json(res, 200, { online: onlineNow(), total, seen: counted.has(cid) ? totalToken(cid) : null }, setCookie(req, cid));
+    }
 
     if (req.method === 'POST' && url.pathname === '/api/join') {
       const body = await readJson(req);
-      const old = /(?:^|;\s*)sixty=([\w-]{24})/.exec(req.headers.cookie || '');
-      const cid = old ? old[1] : rid();
+      const cid = cookieId(req) || rid();
+      readTotal(cid, body.seen);
       const ip = clientIp(req);
       const now = Date.now();
       if ([cid, ip].some(k => (bans.get(k) || 0) > now)) return json(res, 403, { error: 'banned' });
@@ -352,10 +387,7 @@ const server = http.createServer(async (req, res) => {
       if (!reps.has(cid) && rep && Array.isArray(rep.c) && rep.c.length === TAGS && signed(rep.s, 'rep', u.pub, rep.c)) reps.set(cid, { c: rep.c, exp: now + 7 * DAY });
       users.set(u.id, u);
       u.dropTimer = setTimeout(() => drop(u), GRACE_MS);
-      const secure = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
-      return json(res, 200, { id: u.id, ice: ICE, relay: FORCE_RELAY, friends: fresh, rep: repToken(cid) }, {
-        'Set-Cookie': `sixty=${cid}; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000${secure}`,
-      });
+      return json(res, 200, { id: u.id, ice: ICE, relay: FORCE_RELAY, friends: fresh, rep: repToken(cid) }, setCookie(req, cid));
     }
 
     if (req.method === 'GET' && url.pathname === '/api/events') {

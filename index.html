@@ -48,6 +48,8 @@ h2{font-size:22px;margin:38px 0 8px}
 .team b{display:block;color:var(--ink);font-size:17px}
 .team a{display:inline-block;padding:9px 18px 9px 0;color:var(--blue);font-weight:700}
 
+.live{display:flex;flex-wrap:wrap;gap:4px 18px;margin:-8px 0 22px;min-height:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.live span:first-child:not(:empty):before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#1f9d57;margin-right:8px}
 #pals{margin-top:26px}
 #pals h2{margin-top:0}
 .pal{display:flex;align-items:center;gap:8px;margin:8px 0}
@@ -175,6 +177,7 @@ dialog [aria-pressed=true]{background:var(--ink);color:#fff;box-shadow:none}
   <div class="meet" aria-hidden="true"><i></i><i></i></div>
   <h1>Meet a stranger. Give them a minute.</h1>
   <p class="lede">Free video chat with someone random. No names, no sign-up. You can skip after the first 60 seconds.</p>
+  <p class="live"><span id="nowOn"></span><span id="everOn"></span></p>
   <label class="age"><input type="checkbox" id="age"><span>I am 18 or older and I will follow the rules below.</span></label>
   <button id="start" class="primary" disabled>Start chatting</button>
   <p class="note" id="note" role="status">Your browser will ask for your camera and microphone.</p>
@@ -192,7 +195,7 @@ dialog [aria-pressed=true]{background:var(--ink);color:#fff;box-shadow:none}
     <li>Skip unlocks after 60 seconds. <b>Report and leave</b> works at any moment.</li>
   </ul>
   <h2>Your privacy</h2>
-  <p style="margin:0">Video goes directly between the two browsers, so the other person's device can see your IP address. Filters run on your own device. Typed messages pass through our server and are not saved. We keep a random ID in your browser to apply the one-minute rule and reports. Your friends list and the feedback you get are saved in your browser too, and your top feedback is shown to people you match with.</p>
+  <p style="margin:0">Video goes directly between the two browsers, so the other person's device can see your IP address. Filters run on your own device. Typed messages pass through our server and are not saved. We keep a random ID in your browser to apply the one-minute rule and reports. Your friends list and the feedback you get are saved in your browser too, and your top feedback is shown to people you match with. The visitor numbers count browsers, not names.</p>
   <footer>© 2026 <a href="https://x.com/CryptoZeinab" target="_blank" rel="noopener noreferrer">CryptoZeinab</a>. All rights reserved.</footer>
 </main>
 
@@ -376,6 +379,7 @@ const on = {
     state = 'ended'; cover(t);
     if (rate) askAfter(old);
   },
+  total(m) { save('seen', m.seen); },
   rep(m) { if (m.rep) { save('rep', m.rep); showMine(); if (state === 'home') toast('Someone left you feedback.'); } },
   friend(m) {
     addPal(m.friend); toast('It\u2019s mutual! You\u2019re friends now.');
@@ -539,11 +543,23 @@ const start = async () => { if (await begin('waiting')) post('find'); };
 
 // One session per page. People with friends also stay connected on the start
 // page, so friends can see them and call.
-let joining = null;
+let joining = null, greeting = null;
+function hello() {
+  if (state !== 'home' || document.hidden) return;
+  greeting = fetch('/api/hello', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ seen: load('seen', null) }) })
+    .then(r => r.json()).then(j => {
+      if (j.seen) save('seen', j.seen);
+      $('nowOn').textContent = j.online.toLocaleString('en') + ' online now';
+      $('everOn').textContent = j.total ? j.total.toLocaleString('en') + (j.total === 1 ? ' person has' : ' people have') + ' used Sixty' : '';
+    }).catch(() => {});
+}
+setInterval(hello, 20000);
+document.addEventListener('visibilitychange', hello);
 function connect() {
   if (me) return Promise.resolve();
   return joining = joining || (async () => {
-    const r = await fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ friends: pals.map(p => p.f), rep: load('rep', null) }) });
+    await greeting; // so both requests use the same browser ID
+    const r = await fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ friends: pals.map(p => p.f), rep: load('rep', null), seen: load('seen', null) }) });
     const j = await r.json();
     if (!r.ok) throw new Error(j.error);
     me = j;
@@ -637,6 +653,7 @@ function goHome(text, bad, banned) {
   for (const d of ['why', 'after', 'ring']) if ($(d).open) $(d).close();
   online = new Set(); showPals();
   if (!banned) setTimeout(lobby, 300);
+  setTimeout(hello, 600);
   press('mic', false); press('cam', false); setBlur(false);
   $('chat').hidden = true; $('home').hidden = false;
   $('start').disabled = !$('age').checked;
@@ -709,7 +726,7 @@ function setTyping(v) {
 $('text').oninput = () => setTyping(!!$('text').value);
 addEventListener('keydown', e => { if (e.key === 'Escape' && state !== 'home' && !document.querySelector('dialog[open]')) { e.preventDefault(); skip(); } });
 addEventListener('pagehide', () => { if (me) goHome('', false, true); });
-addEventListener('pageshow', () => { showMine(); showPals(); lobby(); });
+addEventListener('pageshow', () => { showMine(); showPals(); hello(); lobby(); });
 </script>
 </body>
 </html>
