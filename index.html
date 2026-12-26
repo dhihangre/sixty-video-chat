@@ -58,7 +58,9 @@ h2{font-size:22px;margin:38px 0 8px}
 .them{height:100%}
 .them.blur video{filter:blur(28px);transform:scale(1.1)}
 .me{position:absolute;right:10px;bottom:10px;width:27%;max-width:150px;aspect-ratio:3/4;border-radius:14px;box-shadow:0 0 0 3px var(--paper)}
-.me video{transform:scaleX(-1)}
+.me video,.me canvas{transform:scaleX(-1)}
+.me canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.me .tag{z-index:1}
 .tag{position:absolute;left:12px;top:10px;color:#fff;font-size:14px;font-weight:700;text-shadow:0 1px 4px #000c}
 .me .tag{left:8px;top:5px;font-size:12px}
 .msg{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;color:#fff;padding:20px 24px;gap:14px;background:var(--night)}
@@ -68,8 +70,8 @@ h2{font-size:22px;margin:38px 0 8px}
 .dots i+i{background:var(--pink);animation-name:near2}
 @keyframes near{from{transform:translateX(-16px)}to{transform:translateX(3px)}}
 @keyframes near2{from{transform:translateX(16px)}to{transform:translateX(-3px)}}
-.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
-.tools button{padding:0 4px;font-size:14px;min-height:46px}
+.tools{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.tools button{padding:0 2px;font-size:13px;min-height:46px;min-width:0}
 .tools [aria-pressed=true]{background:var(--ink);color:#fff;box-shadow:none}
 #report{color:var(--red);box-shadow:inset 0 0 0 1.5px #dba3ad}
 .tools button:disabled{opacity:.4}
@@ -83,6 +85,35 @@ h2{font-size:22px;margin:38px 0 8px}
 #log b{color:var(--blue)}
 #log .s b{color:#b82561}
 #log .sys{color:var(--soft)}
+.strip{display:flex;gap:7px;overflow-x:auto;padding:3px 3px 8px;flex:none}
+.strip button{flex:none;min-height:44px;padding:0 15px;font-size:15px}
+.strip [aria-pressed=true]{background:var(--blue);color:#fff;box-shadow:none}
+.hint{margin:0 4px 6px;font-size:14px;color:var(--soft);flex:none}
+.list{display:grid;grid-template-columns:1fr 1fr;gap:8px;overflow-y:auto;padding:3px 3px 8px;flex:1;align-content:start}
+.list button{min-height:52px;font-size:15px;padding:6px 10px;line-height:1.2}
+.game{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:2px 3px 6px}
+.ghead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none}
+.ghead p{margin:0;font-weight:700;line-height:1.25}
+.ghead small{display:block;font-size:13px;font-weight:500;color:var(--soft)}
+.ghead div{display:flex;gap:6px;flex:none}
+.ghead button{min-height:44px;padding:0 13px;font-size:15px}
+.board{flex:1;min-height:0;display:grid;gap:5px;width:100%;max-width:430px;max-height:400px;margin:0 auto}
+.board.tictactoe{grid-template:repeat(3,minmax(0,1fr))/repeat(3,minmax(0,1fr));max-width:330px}
+.board.four{grid-template:minmax(0,1fr)/repeat(7,minmax(0,1fr))}
+.board button{min-height:0;min-width:0;padding:0;border-radius:12px;display:grid;place-items:center;container-type:size}
+.board.four button{grid-template-rows:repeat(6,minmax(0,1fr));padding:3px 0;container-type:normal}
+.board.four span{container-type:size;width:100%;height:100%;display:grid;place-items:center}
+.disc{width:min(74cqw,74cqh);aspect-ratio:1;border-radius:50%;background:#efe5cd}
+.tictactoe .disc:not(.d1,.d2){background:none}
+.d1{background:var(--blue)}.d2{background:var(--pink)}
+.disc.won{box-shadow:0 0 0 3px var(--card),0 0 0 6px var(--ink)}
+.picks{flex:1;min-height:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;max-height:150px}
+.picks button{min-height:0;padding:6px;line-height:1.2;overflow-wrap:anywhere}
+.picks button big{display:block;font-size:34px;line-height:1.2}
+.picks .y{box-shadow:inset 0 0 0 4px var(--blue)}.picks .t{box-shadow:inset 0 0 0 4px var(--pink)}
+.picks .y.t{box-shadow:inset 0 0 0 4px var(--blue),inset 0 0 0 8px var(--pink)}
+.picks .big{font-size:22px;color:#fff;background:var(--blue);box-shadow:none}
+.playing #log{flex:0 0 54px}.playing #track{display:none}
 #typing{height:22px;font-size:14px;color:var(--soft);padding:0 6px;flex:none}
 .bar{display:flex;gap:8px}
 #skip{flex:none;min-width:98px;padding:0 12px;font-variant-numeric:tabular-nums;line-height:1.15}
@@ -96,7 +127,10 @@ dialog::backdrop{background:#171b33b8}
 dialog h2{margin:0 0 4px}
 dialog p{margin:0 0 14px;color:var(--soft)}
 dialog button{display:block;width:100%;margin-top:8px}
+@media (max-width:819px){#chat.playing{grid-template-rows:auto minmax(0,1fr) auto minmax(0,1.5fr) auto}}
 @media (min-width:820px){
+  .playing #log{flex:0 0 130px}
+  .tools button{font-size:15px}
   #chat{grid-template:auto minmax(0,1fr) auto auto/minmax(0,5fr) minmax(320px,4fr);gap:10px 16px;padding:0 18px 18px}
   #chat header{grid-column:1/-1}
   .stage{grid-row:2/4;grid-column:1;display:grid;grid-template-rows:1fr 1fr;gap:10px}
@@ -132,7 +166,7 @@ dialog button{display:block;width:100%;margin-top:8px}
     <li>Skip unlocks after 60 seconds. <b>Report and leave</b> works at any moment.</li>
   </ul>
   <h2>Your privacy</h2>
-  <p style="margin:0">Video goes directly between the two browsers, so the other person's device can see your IP address. Typed messages pass through our server and are not saved. We keep a random ID in your browser to apply the one-minute rule and reports.</p>
+  <p style="margin:0">Video goes directly between the two browsers, so the other person's device can see your IP address. Filters run on your own device. Typed messages pass through our server and are not saved. We keep a random ID in your browser to apply the one-minute rule and reports.</p>
   <footer>© 2026 <a href="https://x.com/CryptoZeinab" target="_blank" rel="noopener noreferrer">CryptoZeinab</a>. All rights reserved.</footer>
 </main>
 
@@ -145,15 +179,21 @@ dialog button{display:block;width:100%;margin-top:8px}
     <div class="view them" id="them"><video id="remote" autoplay playsinline></video><span class="tag">Stranger</span>
       <div class="msg" id="msg"><div class="dots" id="dots" aria-hidden="true"><i></i><i></i></div><p id="msgText" role="status"></p><button id="tap" hidden>Tap to play video</button></div>
     </div>
-    <div class="view me"><video id="local" autoplay playsinline muted></video><span class="tag">You</span></div>
+    <div class="view me"><video id="local" autoplay playsinline muted></video><canvas id="fx" hidden></canvas><span class="tag">You</span></div>
   </section>
   <div class="tools">
-    <button id="mic" aria-pressed="false">Mute me</button>
-    <button id="cam" aria-pressed="false">Hide me</button>
-    <button id="blur" aria-pressed="false">Blur them</button>
+    <button id="mic" aria-pressed="false" aria-label="Mute me">Mute</button>
+    <button id="cam" aria-pressed="false" aria-label="Hide my video">Hide</button>
+    <button id="blur" aria-pressed="false" aria-label="Blur and mute the stranger">Blur</button>
+    <button id="filters" aria-expanded="false">Filters</button>
+    <button id="games" aria-expanded="false" disabled>Games</button>
     <button id="report" disabled>Report</button>
   </div>
   <section class="panel" aria-label="Text chat">
+    <div class="strip" id="strip" hidden></div>
+    <p class="hint" id="hint" role="status" hidden></p>
+    <div class="list" id="list" hidden></div>
+    <div class="game" id="game" hidden></div>
     <div class="track" id="track" aria-hidden="true"><i></i><i></i></div>
     <div id="log" role="log" tabindex="0"></div>
     <div id="typing"></div>
@@ -176,6 +216,7 @@ dialog button{display:block;width:100%;margin-top:8px}
   <button data-go="0">Stop chatting</button>
 </dialog>
 
+<script src="/filters.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 let me, es, stream, pc, pair, jobs = Promise.resolve(), early = [];
@@ -212,6 +253,8 @@ function render() {
   $('stop').disabled = locked;
   $('stop').textContent = chatting && left > 0 ? 'Stop in ' + clock(left) : 'Stop';
   $('report').disabled = !(chatting || state === 'connecting');
+  $('games').disabled = !chatting;
+  tickGame(now);
   $('text').disabled = $('sendb').disabled = !chatting;
   $('track').style.setProperty('--p', chatting ? 1 - left / lockMs : 0);
   if (state === 'waiting') {
@@ -225,10 +268,12 @@ function closePeer() {
   if (pc) { pc.onconnectionstatechange = pc.ontrack = pc.onicecandidate = null; pc.close(); pc = null; }
   $('remote').srcObject = null;
   pair = null; early = []; unlockAt = 0; $('typing').textContent = ''; typingOn = false;
+  showGame(null); openMenu(null);
 }
 function openPeer(caller) {
   const p = pc = new RTCPeerConnection({ iceServers: me.ice, iceTransportPolicy: me.relay ? 'relay' : 'all' });
-  stream.getTracks().forEach(t => p.addTrack(t, stream));
+  p.addTrack(stream.getAudioTracks()[0], stream);
+  p.addTrack(outTrack, stream);
   p.onicecandidate = e => e.candidate && post('signal', { ice: e.candidate });
   p.ontrack = e => {
     if ($('remote').srcObject === e.streams[0]) return;
@@ -268,6 +313,8 @@ const on = {
   locked(m) { if (state === 'chatting') unlockAt = Date.now() + m.left; },
   signal(m) { if (m.pair === pair) onSignal(m.data); },
   text(m) { $('typing').textContent = ''; line('Stranger', m.text); },
+  game(m) { if (state === 'chatting') showGame(m.game); },
+  gameclosed(m) { line('', m.declined ? 'The stranger said no to the game.' : 'The stranger closed the game.'); },
   typing(m) { $('typing').textContent = m.on ? 'Stranger is typing…' : ''; },
   ended(m) {
     if (state === 'reported') return;
@@ -279,6 +326,116 @@ const on = {
   },
   banned() { goHome('You were reported by several people, so you can\u2019t chat for 24 hours.', true); },
 };
+
+// Filters
+let outTrack = null, filter = 'none';
+function markFilter(id) {
+  filter = id;
+  $('strip').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === id));
+}
+function setFilter(id) {
+  if (!stream) return;
+  const cam = stream.getVideoTracks()[0];
+  try { outTrack = Fx.set(id, cam, $('local'), $('fx')); }
+  catch { id = 'none'; outTrack = Fx.set('none', cam, $('local'), $('fx')); $('hint').textContent = 'Filters don\u2019t work in this browser.'; }
+  $('fx').hidden = id === 'none';
+  markFilter(id);
+  const s = pc && pc.getSenders().find(x => x.track && x.track.kind === 'video');
+  if (s) s.replaceTrack(outTrack).catch(console.warn);
+}
+setInterval(() => {
+  const need = !$('strip').hidden && Fx.isFace(filter) && !Fx.face;
+  $('hint').hidden = !need;
+  if (need && !$('hint').textContent) $('hint').textContent = 'Look straight at the camera, in good light.';
+}, 700);
+for (const [id, name] of Fx.LIST) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.dataset.f = id; b.textContent = name; b.setAttribute('aria-pressed', id === 'none');
+  b.onclick = () => setFilter(id);
+  $('strip').append(b);
+}
+
+// Games
+const GAMES = { tictactoe: 'Tic-tac-toe', four: 'Four in a row', rps: 'Rock paper scissors', this: 'This or that', laugh: 'Don\u2019t laugh' };
+const RPS = [['\u270A', 'Rock'], ['\u270B', 'Paper'], ['\u270C\uFE0F', 'Scissors']];
+let game = null, laughEnd = 0;
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const gact = (op, x = {}) => post('game', { op, ...x });
+function openMenu(which) {
+  $('strip').hidden = which !== 'filters';
+  $('list').hidden = which !== 'games';
+  if (which !== 'filters') $('hint').hidden = true;
+  $('filters').setAttribute('aria-expanded', which === 'filters');
+  $('games').setAttribute('aria-expanded', which === 'games');
+  $('chat').classList.toggle('playing', which === 'games' || !!game);
+}
+for (const k in GAMES) $('list').append(el('button', { type: 'button', textContent: GAMES[k], onclick: () => { openMenu(null); gact('invite', { kind: k }); } }));
+$('filters').onclick = () => openMenu($('strip').hidden ? 'filters' : null);
+$('games').onclick = () => { if (!game) openMenu($('list').hidden ? 'games' : null); };
+
+function status(g) {
+  const over = g.phase === 'over', score = 'You ' + g.score[0] + ', stranger ' + g.score[1];
+  if (g.phase === 'invited') return g.mine ? ['Waiting for the stranger to accept\u2026', GAMES[g.kind]] : ['Play ' + GAMES[g.kind] + '?', 'The stranger invited you.'];
+  if (g.kind === 'this') return [over ? (g.you === g.them ? 'You match!' : 'You two disagree.') : g.you === null ? 'Which one are you?' : 'Waiting for the stranger\u2026', g.score[0] + (g.score[0] === 1 ? ' match' : ' matches') + ' in ' + g.round + (g.round === 1 ? ' round' : ' rounds')];
+  if (over) return [g.kind === 'laugh' ? { win: 'They laughed. You win!', lose: 'You laughed. They win!', draw: 'Nobody laughed. Impressive!' }[g.result] : { win: 'You win!', lose: 'The stranger wins!', draw: 'It\u2019s a draw.' }[g.result], score];
+  if (g.kind === 'rps') return [g.you === null ? 'Pick one' : 'Waiting for the stranger\u2026', score];
+  if (g.kind === 'laugh') return ['Keep a straight face!', score];
+  return [g.turn ? 'Your turn' : 'Stranger\u2019s turn', score];
+}
+function showGame(g) {
+  const box = $('game');
+  if (g && !game) openMenu(null);
+  game = g;
+  $('chat').classList.toggle('playing', !!g || !$('list').hidden);
+  box.hidden = !g;
+  $('log').scrollTop = 1e9;
+  if (!g) { box.textContent = ''; return; }
+  if (g.kind === 'laugh') laughEnd = Date.now() + (g.left || 0);
+  const [title, sub] = status(g), acts = el('div');
+  const btn = (t, fn, cls = '') => acts.append(el('button', { type: 'button', textContent: t, onclick: fn, className: cls }));
+  if (g.phase === 'invited') {
+    if (g.mine) btn('Cancel', () => gact('close'));
+    else { btn('No thanks', () => gact('close')); btn('Play', () => gact('accept'), 'primary'); }
+  } else {
+    if (g.phase === 'over') btn(g.kind === 'this' ? 'Next' : 'Again', () => gact('again'), 'primary');
+    btn('Close', () => gact('close'));
+  }
+  const p = el('p', {}, title, el('small', { id: 'gsub', textContent: sub }));
+  p.setAttribute('role', 'status');
+  const kids = [el('div', { className: 'ghead' }, p, acts)];
+  const live = g.phase === 'playing';
+  if (g.board) {
+    const b = el('div', { className: 'board ' + g.kind }), names = ['empty', 'you', 'stranger'];
+    const disc = i => el('i', { className: 'disc d' + g.board[i] + (g.win.includes(i) ? ' won' : '') });
+    if (g.kind === 'four') for (let c = 0; c < 7; c++) {
+      const col = el('button', { type: 'button', disabled: !live || !g.turn || !!g.board[c], onclick: () => gact('move', { v: c }) });
+      for (let r = 0; r < 6; r++) col.append(el('span', {}, disc(r * 7 + c)));
+      col.setAttribute('aria-label', 'Column ' + (c + 1) + ', top to bottom: ' + [0, 1, 2, 3, 4, 5].map(r => names[g.board[r * 7 + c]]).join(', '));
+      b.append(col);
+    } else g.board.forEach((x, i) => {
+      const cell = el('button', { type: 'button', disabled: !live || !g.turn || !!x, onclick: () => gact('move', { v: i }) }, disc(i));
+      cell.setAttribute('aria-label', 'Square ' + (i + 1) + ', ' + names[x]);
+      b.append(cell);
+    });
+    kids.push(b);
+  } else if (g.phase !== 'invited') {
+    const row = el('div', { className: 'picks' });
+    if (g.kind === 'laugh') { if (live) row.append(el('button', { type: 'button', className: 'big', textContent: 'I laughed', onclick: () => gact('move', { v: 0 }) })); }
+    else (g.kind === 'rps' ? RPS : g.options).forEach((o, i) => {
+      const cls = (g.you === i ? 'y ' : '') + (g.them === i ? 't' : '');
+      const b = el('button', { type: 'button', className: cls, disabled: !live || g.you !== null, onclick: () => gact('move', { v: i }) });
+      if (g.kind === 'rps') b.append(el('big', { textContent: o[0] }), o[1]); else b.append(o);
+      const who = [g.you === i && 'You', g.them === i && 'Stranger'].filter(Boolean).join(' + ');
+      if (who) b.append(el('small', { textContent: who, style: 'display:block;font-weight:500' }));
+      row.append(b);
+    });
+    kids.push(row);
+  }
+  box.replaceChildren(...kids);
+}
+function tickGame(now) {
+  if (game && game.kind === 'laugh' && game.phase === 'playing') $('gsub').textContent = clock(Math.max(0, laughEnd - now)) + ' left. Be honest!';
+}
 
 async function start() {
   $('start').disabled = true; $('note').className = 'note'; $('note').textContent = 'Waiting for camera permission…';
@@ -302,6 +459,7 @@ async function start() {
     return goHome(why, true);
   }
   $('local').srcObject = stream;
+  outTrack = stream.getVideoTracks()[0];
   $('home').hidden = true; $('chat').hidden = false; window.scrollTo(0, 0);
   state = 'waiting'; render();
   es = new EventSource('/api/events?id=' + me.id);
@@ -315,6 +473,7 @@ function goHome(text, bad) {
   if (me) { navigator.sendBeacon('/api/act', JSON.stringify({ id: me.id, type: 'bye' })); me = null; }
   if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
   $('local').srcObject = null;
+  Fx.stop(); outTrack = null; $('fx').hidden = true; markFilter('none');
   if ($('why').open) $('why').close();
   press('mic', false); press('cam', false); setBlur(false);
   $('chat').hidden = true; $('home').hidden = false;
@@ -324,7 +483,7 @@ function goHome(text, bad) {
 }
 function press(id, v) { $(id).setAttribute('aria-pressed', v); return v; }
 const pressed = id => $(id).getAttribute('aria-pressed') === 'true';
-function setBlur(v) { press('blur', v); $('them').classList.toggle('blur', v); $('remote').muted = v; $('blur').textContent = v ? 'Unblur' : 'Blur them'; }
+function setBlur(v) { press('blur', v); $('them').classList.toggle('blur', v); $('remote').muted = v; }
 function skip() {
   if ($('skip').disabled) return;
   closePeer(); post('skip'); state = 'waiting'; coolUntil = 0; render();
@@ -336,7 +495,7 @@ $('skip').onclick = skip;
 $('stop').onclick = () => goHome();
 $('tap').onclick = () => { $('remote').play().then(() => cover('')).catch(() => {}); };
 $('mic').onclick = () => { const v = press('mic', !pressed('mic')); stream.getAudioTracks().forEach(t => t.enabled = !v); };
-$('cam').onclick = () => { const v = press('cam', !pressed('cam')); stream.getVideoTracks().forEach(t => t.enabled = !v); };
+$('cam').onclick = () => { const v = press('cam', !pressed('cam')); stream.getVideoTracks().forEach(t => t.enabled = !v); Fx.hidden = v; };
 $('blur').onclick = () => setBlur(!pressed('blur'));
 $('report').onclick = () => {
   post('report'); closePeer(); state = 'reported'; cover('You left the chat.'); render();

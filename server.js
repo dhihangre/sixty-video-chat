@@ -5,6 +5,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const games = require('./games');
 
 const PORT = Number(process.env.PORT) || 3000;
 const LOCK_MS = (Number(process.env.LOCK_SECONDS) || 60) * 1000; // minimum chat length
@@ -20,6 +21,7 @@ const ICE = process.env.ICE_SERVERS
   : [{ urls: 'stun:stun.l.google.com:19302' }];
 const FORCE_RELAY = process.env.FORCE_RELAY === '1'; // needs a TURN server
 
+const ASSETS = { '/filters.js': 'text/javascript; charset=utf-8', '/face.json': 'application/json' };
 const users = new Map();     // session id -> user
 const cooldown = new Map();  // browser id -> time they may match again
 const blocked = new Map();   // "browserA|browserB" -> expiry
@@ -45,11 +47,37 @@ function endPair(pair, leaver, reason) {
   if (pair.over) return;
   pair.over = true;
   clearTimeout(pair.timer);
+  if (pair.game) clearTimeout(pair.game.timer);
   for (const u of [pair.a, pair.b]) {
     u.pair = null;
     u.state = 'idle';
     if (u !== leaver) send(u, 'ended', { reason });
   }
+}
+
+function showGame(p) {
+  if (p.over) return;
+  [p.a, p.b].forEach((u, i) => send(u, 'game', { game: p.game ? games.view(p.game, i) : null }));
+}
+
+function play(p, i, m) {
+  const g = p.game, them = i ? p.a : p.b;
+  if (m.op === 'invite') {
+    if (g && g.phase !== 'invited') return showGame(p);
+    // Both asked for the same game at once: just start it.
+    if (g && g.host !== i && g.kind === m.kind) return play(p, i, { op: 'accept' });
+    if (g && g.host !== i) return showGame(p);
+    p.game = games.invite(m.kind, i) || g;
+  } else if (!g) return;
+  else if (m.op === 'accept' && g.phase === 'invited' && g.host !== i) games.begin(g, () => showGame(p));
+  else if (m.op === 'again' && g.phase === 'over') games.begin(g, () => showGame(p));
+  else if (m.op === 'move') { if (!games.move(g, i, m.v)) return; }
+  else if (m.op === 'close') {
+    clearTimeout(g.timer);
+    p.game = null;
+    send(them, 'gameclosed', { declined: g.phase === 'invited' && g.host !== i });
+  } else return;
+  showGame(p);
 }
 
 const isLocked = p => !p.unlockAt || Date.now() < p.unlockAt;
@@ -147,6 +175,9 @@ function act(u, m) {
     case 'lost': if (live) endPair(p, null, 'lost'); return;
     case 'signal': if (live) send(other, 'signal', { pair: p.id, data: m.data }); return;
     case 'typing': if (live) send(other, 'typing', { on: !!m.data }); return;
+    case 'game':
+      if (live && p.unlockAt && m.data && typeof m.data === 'object') play(p, p.a === u ? 0 : 1, m.data);
+      return;
     case 'text': {
       const text = String(m.data || '').trim().slice(0, 500);
       if (live && text) send(other, 'text', { text });
@@ -186,9 +217,13 @@ const server = http.createServer(async (req, res) => {
         'X-Content-Type-Options': 'nosniff',
         'Referrer-Policy': 'no-referrer',
         'Permissions-Policy': 'camera=(self), microphone=(self)',
-        'Content-Security-Policy': "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src blob:; frame-ancestors 'none'",
+        'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src blob:; frame-ancestors 'none'",
       });
       return fs.createReadStream(path.join(__dirname, 'index.html')).pipe(res);
+    }
+    if (req.method === 'GET' && ASSETS[url.pathname]) {
+      res.writeHead(200, { 'Content-Type': ASSETS[url.pathname], 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
+      return fs.createReadStream(path.join(__dirname, url.pathname.slice(1))).pipe(res);
     }
     if (req.method === 'GET' && url.pathname === '/api/stats') return json(res, 200, { online: users.size });
 

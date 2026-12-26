@@ -39,6 +39,11 @@ These credentials are sent to every visitor's browser, so set a usage limit with
 - **Add terms and a privacy policy.**
 - Bans and reports are held in memory and reset when the server restarts. Clearing cookies avoids a ban unless `TRUST_PROXY` is set.
 
+## Filters and games
+
+- `filters.js` draws the filters on each person's own device. `face.json` is the LBP frontal-face model from the OpenCV project (https://opencv.org/license), converted to JSON. It keeps its own open-source license.
+- `games.js` holds the rules for the five games. Add new "This or that" pairs to the `THIS` list.
+
 ## Copyright
 
 © 2026 CryptoZeinab. All rights reserved. See `LICENSE`.

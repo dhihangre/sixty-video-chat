@@ -3,3 +3,6 @@ Copyright (c) 2026 CryptoZeinab. All rights reserved.
 No permission is granted to copy, modify, distribute, host or sell this
 software, in whole or in part, without prior written permission from the
 copyright holder.
+
+This notice does not cover face.json, which is derived from the OpenCV project
+and remains under the OpenCV license (https://opencv.org/license).
